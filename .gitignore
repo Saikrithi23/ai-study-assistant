@@ -1,21 +1,25 @@
+# Dependencies
 node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Environment variables (never commit real API keys)
 .env
-.env.*
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Keep the safe example template
 !.env.example
+!backend/.env.example
 
-dist/
-build/
+# Build outputs
+frontend/dist/
+.vercel/
 
+# Logs and OS files
 *.log
-
-.vscode/
-.idea/
-
-__pycache__/
-*.pyc
-
-target/
-
+npm-debug.log*
 .DS_Store
 Thumbs.db
-backend/mentor.db

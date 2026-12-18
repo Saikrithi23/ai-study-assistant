@@ -1,99 +1,59 @@
-import axios from "axios";
+export const STUDY_MODES = [
+  {
+    value: "Notes",
+    description: "Structured headings, bullets & examples",
+  },
+  {
+    value: "Summary",
+    description: "Concise overview & key takeaways",
+  },
+  {
+    value: "Quiz",
+    description: "Practice questions with answer key",
+  },
+  {
+    value: "Explanation",
+    description: "Clear step-by-step walkthrough",
+  },
+];
 
-const API = axios.create({
-  baseURL: "http://127.0.0.1:8000",
-  timeout: 35000,
-});
+export const DIFFICULTY_LEVELS = ["Beginner", "Intermediate", "Advanced"];
 
-export const getProblems = async () => {
-  const res = await API.get("/problems");
-  return res.data;
-};
-
-export const getProblemDetails = async (problemId) => {
-  const res = await API.get(`/problems/${problemId}`);
-  return res.data;
-};
-
-export const runCustomCode = async (code, language, stdin) => {
-  const res = await API.post("/run-code", {
-    code,
-    language,
-    stdin,
+/**
+ * Calls the backend /api/generate endpoint to generate study content.
+ * The Gemini API key stays strictly on the server and is never used here.
+ * @param {{ topic: string, mode: string, difficulty: string }} payload
+ * @param {{ signal?: AbortSignal }} [options]
+ */
+export async function generateStudyMaterial(payload, options = {}) {
+  const response = await fetch("/api/generate", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+    signal: options.signal,
   });
-  return res.data;
-};
 
-export const submitProblemCode = async (problemId, language, code) => {
-  const res = await API.post("/submit-code", {
-    problem_id: problemId,
-    language,
-    code,
-  });
-  return res.data;
-};
+  let data = null;
+  try {
+    data = await response.json();
+  } catch {
+    // Non-JSON response (for example, proxy or network gateway error)
+  }
 
-export const requestAICodeReview = async ({
-  problemId,
-  language,
-  code,
-  submissionId,
-  passedAll,
-  executionResult,
-}) => {
-  const res = await API.post("/review-code", {
-    problem_id: problemId,
-    language,
-    code,
-    submission_id: submissionId,
-    passed_all: passedAll,
-    execution_result: executionResult,
-  });
-  return res.data;
-};
+  if (!response.ok) {
+    const fallbackMessage =
+      !data && response.status >= 500
+        ? "Could not reach the backend server. If running locally, make sure the backend is running in a second terminal (cd backend && npm run dev)."
+        : `Request failed with status ${response.status}. Please try again.`;
+    const message = data?.error || fallbackMessage;
+    throw new Error(message);
+  }
 
-export const getStudentMetrics = async () => {
-  const res = await API.get("/metrics");
-  return res.data;
-};
+  if (!data?.content) {
+    throw new Error("Received an empty response from the server.");
+  }
 
-export const getSubmissions = async (limit = 10) => {
-  const res = await API.get(`/submissions?limit=${limit}`);
-  return res.data;
-};
-
-// ==========================================
-// Performance & Efficiency Module APIs
-// ==========================================
-
-export const getPerformanceMetrics = async () => {
-  const res = await API.get("/performance/metrics");
-  return res.data;
-};
-
-export const getPerformanceEvidence = async (limit = 50) => {
-  const res = await API.get(`/performance/evidence?limit=${limit}`);
-  return res.data;
-};
-
-export const getPerformanceResources = async () => {
-  const res = await API.get("/performance/resources");
-  return res.data;
-};
-
-export const getPerformanceBaselines = async () => {
-  const res = await API.get("/performance/baselines");
-  return res.data;
-};
-
-export const savePerformanceBaseline = async (baselineData) => {
-  const res = await API.post("/performance/baselines", baselineData);
-  return res.data;
-};
-
-export const runPerformanceBenchmark = async () => {
-  const res = await API.post("/performance/benchmark");
-  return res.data;
-};
-
-export default API;
+  return data;
+}
